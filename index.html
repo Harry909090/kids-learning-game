@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Sparkle Land - Kids Learning Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "Comic Sans MS", "Chalkboard SE", "Nunito", system-ui, sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: linear-gradient(180deg, #ff9a9e 0%, #fecfef 45%, #a1c4fd 100%);
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px 14px 28px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    /* Floating decorative clouds */
+    .cloud {
+      position: fixed;
+      background: rgba(255,255,255,0.65);
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 0;
+      animation: drift linear infinite;
+    }
+    @keyframes drift {
+      from { transform: translateX(-140px); }
+      to { transform: translateX(calc(100vw + 140px)); }
+    }
+
+    /* Top HUD */
+    .hud {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .hud-btn {
+      background: #fff;
+      border: 3px solid #f472b6;
+      color: #be185d;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 4px 0 #f472b6;
+      cursor: pointer;
+    }
+    .hud-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #f472b6;
+    }
+    .star-pill {
+      background: #fef08a;
+      border: 3px solid #eab308;
+      color: #854d0e;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 16px;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #eab308;
+    }
+
+    /* Mascot Banner */
+    .mascot-box {
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #fff;
+      border-radius: 26px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(190, 24, 93, 0.15);
+      margin-bottom: 14px;
+    }
+    .mascot-avatar {
+      font-size: 48px;
+      line-height: 1;
+      animation: bounce 2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    .mascot-avatar.celebrate {
+      animation: spinJump 0.6s ease;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes spinJump {
+      0% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.35) rotate(15deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .speech-text {
+      flex: 1;
+      font-size: 18px;
+      font-weight: 800;
+      color: #4c1d95;
+      line-height: 1.25;
+    }
+    .speak-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #fff;
+      font-size: 22px;
+      box-shadow: 0 4px 0 #4f46e5;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .speak-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #4f46e5;
+    }
+
+    /* Screens */
+    .screen {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: none;
+      flex-direction: column;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* Welcome Screen */
+    .welcome-card {
+      margin: auto 0;
+      background: rgba(255,255,255,0.95);
+      border-radius: 32px;
+      padding: 28px 20px;
+      text-align: center;
+      box-shadow: 0 14px 30px rgba(131, 24, 67, 0.2);
+      border: 5px solid #fde047;
+    }
+    .title-big {
+      font-size: 32px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 8px 0;
+    }
+    .play-big-btn {
+      margin-top: 18px;
+      width: 100%;
+      padding: 18px;
+      font-size: 24px;
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(180deg, #f43f5e, #e11d48);
+      border: none;
+      border-radius: 999px;
+      box-shadow: 0 7px 0 #9f1239;
+      cursor: pointer;
+      animation: pulseBtn 1.8s infinite;
+    }
+    @keyframes pulseBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    /* World Map Grid */
+    .world-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .world-card {
+      background: #fff;
+      border-radius: 26px;
+      padding: 16px 12px;
+      text-align: center;
+      border: 4px solid #fff;
+      box-shadow: 0 8px 0 rgba(0,0,0,0.12);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .world-card:active {
+      transform: translateY(4px);
+    }
+    .w-abc { background: linear-gradient(180deg, #fff1f2, #ffe4e6); border-color: #fb7185; box-shadow: 0 7px 0 #fb7185; }
+    .w-num { background: linear-gradient(180deg, #fefce8, #fef08a); border-color: #facc15; box-shadow: 0 7px 0 #eab308; }
+    .w-shp { background: linear-gradient(180deg, #f3e8ff, #e9d5ff); border-color: #c084fc; box-shadow: 0 7px 0 #a855f7; }
+    .w-ani { background: linear-gradient(180deg, #dcfce7, #bbf7d0); border-color: #4ade80; box-shadow: 0 7px 0 #22c55e; }
+    .world-icon { font-size: 46px; margin-bottom: 6px; }
+    .world-title { font-size: 18px; font-weight: 900; color: #1e1b4b; }
+    .world-prog {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #6b21a8;
+      background: rgba(255,255,255,0.8);
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: inline-block;
+    }
+    .sticker-banner {
+      margin-top: 14px;
+      background: linear-gradient(90deg, #fde047, #fbcfe8, #bae6fd);
+      border: 4px solid #fff;
+      border-radius: 24px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 7px 0 #f472b6;
+      cursor: pointer;
+    }
+
+    /* Stage Progress Bar */
+    .stage-bar-wrap {
+      background: rgba(255,255,255,0.7);
+      border-radius: 999px;
+      height: 16px;
+      padding: 3px;
+      margin-bottom: 12px;
+      border: 2px solid #fff;
+    }
+    .stage-bar-fill {
+      height: 100%;
+      width: 10%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f43f5e, #f59e0b, #10b981);
+      transition: width 0.4s ease;
+    }
+
+    /* Game Play Area */
+    .play-board {
+      background: rgba(255,255,255,0.92);
+      border-radius: 28px;
+      padding: 16px;
+      border: 4px solid #fff;
+      box-shadow: 0 10px 24px rgba(76, 29, 149, 0.14);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .clue-stage {
+      text-align: center;
+      padding: 8px 4px 14px;
+    }
+    .big-clue-emoji {
+      font-size: 74px;
+      line-height: 1.1;
+      display: inline-block;
+      animation: floatItem 2.4s ease-in-out infinite;
+    }
+    @keyframes floatItem {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.05); }
+    }
+    .clue-label {
+      font-size: 22px;
+      font-weight: 900;
+      color: #6d28d9;
+      margin-top: 4px;
+    }
+
+    /* Interactive Counting Garden */
+    .count-garden {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px;
+      min-height: 130px;
+      align-items: center;
+    }
+    .count-item {
+      font-size: 46px;
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: #fef9c3;
+      border: 3px solid #fde047;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+      position: relative;
+    }
+    .count-item.counted {
+      background: #bbf7d0;
+      border-color: #22c55e;
+      transform: scale(1.1);
+    }
+    .count-badge {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: #ec4899;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 900;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+    }
+
+    /* Choice Buttons Grid */
+    .choices-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .choice-card {
+      background: linear-gradient(180deg, #ffffff, #f8fafc);
+      border: 4px solid #cbd5e1;
+      border-radius: 24px;
+      padding: 16px 10px;
+      min-height: 104px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #cbd5e1;
+      transition: transform 0.1s;
+    }
+    .choice-card:active {
+      transform: translateY(4px);
+    }
+    .choice-card.wrong {
+      animation: wiggle 0.4s ease;
+      border-color: #fb7185;
+      background: #fff1f2;
+    }
+    .choice-card.correct {
+      border-color: #22c55e;
+      background: #dcfce7;
+      box-shadow: 0 6px 0 #22c55e;
+      transform: scale(1.05);
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    .choice-main {
+      font-size: 44px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .choice-sub {
+      font-size: 15px;
+      font-weight: 800;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    /* Sticker Album Grid */
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .sticker-slot {
+      background: #fff;
+      border-radius: 20px;
+      padding: 12px 6px;
+      text-align: center;
+      border: 3px dashed #cbd5e1;
+    }
+    .sticker-slot.unlocked {
+      border: 3px solid #f59e0b;
+      background: linear-gradient(180deg, #fffbeb, #fef3c7);
+      box-shadow: 0 4px 0 #f59e0b;
+    }
+    .sticker-emoji {
+      font-size: 42px;
+      filter: grayscale(100%) opacity(0.25);
+    }
+    .sticker-slot.unlocked .sticker-emoji {
+      filter: none;
+    }
+    .sticker-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: #64748b;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- Soft background clouds -->
+  <div class="cloud" style="width:120px;height:42px;top:8%;animation-duration:28s;"></div>
+  <div class="cloud" style="width:160px;height:52px;top:24%;animation-duration:38s;animation-delay:-12s;"></div>
+  <div class="cloud" style="width:110px;height:38px;top:65%;animation-duration:32s;animation-delay:-7s;"></div>
+
+  <div class="app">
+    <!-- Top HUD -->
+    <div class="hud">
+      <button id="homeBtn" class="hud-btn" onclick="goHome()" style="visibility:hidden;">🏡 Map</button>
+      <div class="star-pill">⭐ <span id="starCount">0</span> Stars</div>
+      <button id="muteBtn" class="hud-btn" onclick="toggleMute()">🔊 Sound</button>
+    </div>
+
+    <!-- Mascot Coach -->
+    <div class="mascot-box">
+      <div id="mascotAvatar" class="mascot-avatar">🦄</div>
+      <div id="speechText" class="speech-text">Hi Sweetie! Tap Play to start our Sparkle Adventure!</div>
+      <button class="speak-btn" onclick="repeatPrompt()" aria-label="Repeat Voice">🔊</button>
+    </div>
+
+    <!-- SCREEN 1: WELCOME -->
+    <div id="welcomeScreen" class="screen active">
+      <div class="welcome-card">
+        <div style="font-size:68px;">🌈🏰✨</div>
+        <div class="title-big">Sparkle Land</div>
+        <div style="font-size:18px;font-weight:800;color:#6b21a8;">
+          Letters • Numbers • Colors • Animals
+        </div>
+        <button class="play-big-btn" onclick="startAdventure()">▶ Tap to Play!</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: WORLD MAP -->
+    <div id="mapScreen" class="screen">
+      <div class="world-grid">
+        <div class="world-card w-abc" onclick="openWorld('abc')">
+          <div class="world-icon">🅰️🎈</div>
+          <div class="world-title">ABC Phonics</div>
+          <div class="world-prog" id="prog-abc">Stage 1 / 26</div>
+        </div>
+        <div class="world-card w-num" onclick="openWorld('num')">
+          <div class="world-icon">🧁🔢</div>
+          <div class="world-title">123 Garden</div>
+          <div class="world-prog" id="prog-num">Stage 1 / 10</div>
+        </div>
+        <div class="world-card w-shp" onclick="openWorld('shp')">
+          <div class="world-icon">💖⭐</div>
+          <div class="world-title">Colors & Shapes</div>
+          <div class="world-prog" id="prog-shp">Stage 1 / 12</div>
+        </div>
+        <div class="world-card w-ani" onclick="openWorld('ani')">
+          <div class="world-icon">🦁🐰</div>
+          <div class="world-title">Animal Safari</div>
+          <div class="world-prog" id="prog-ani">Stage 1 / 12</div>
+        </div>
+      </div>
+
+      <div class="sticker-banner" onclick="openStickers()">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:38px;">👑</span>
+          <div>
+            <div style="font-size:18px;font-weight:900;color:#701a75;">My Sticker Book</div>
+            <div style="font-size:13px;font-weight:800;color:#86198f;" id="stickerProgressTxt">0 of 12 Stickers Unlocked</div>
+          </div>
+        </div>
+        <span style="font-size:24px;font-weight:900;color:#be185d;">➜</span>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: ACTIVE GAME STAGE -->
+    <div id="gameScreen" class="screen">
+      <div class="stage-bar-wrap">
+        <div id="stageBarFill" class="stage-bar-fill"></div>
+      </div>
+      <div class="play-board">
+        <div id="clueArea" class="clue-stage"></div>
+        <div id="choicesGrid" class="choices-grid"></div>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: STICKER ALBUM -->
+    <div id="stickerScreen" class="screen">
+      <div class="play-board" style="justify-content:flex-start;">
+        <div style="text-align:center;font-size:20px;font-weight:900;color:#be185d;margin-bottom:6px;">
+          👑 Earn 3 Stars for Each New Sticker!
+        </div>
+        <div id="stickerGrid" class="sticker-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ================= CURRICULUM DATA (60 STAGES) ================= */
+    const ABC_DATA = [
+      { l: "A", w: "Apple", e: "🍎" }, { l: "B", w: "Butterfly", e: "🦋" },
+      { l: "C", w: "Cat", e: "🐱" }, { l: "D", w: "Dog", e: "🐶" },
+      { l: "E", w: "Elephant", e: "🐘" }, { l: "F", w: "Fish", e: "🐠" },
+      { l: "G", w: "Giraffe", e: "🦒" }, { l: "H", w: "Heart", e: "💖" },
+      { l: "I", w: "Ice Cream", e: "🍦" }, { l: "J", w: "Jellyfish", e: "🪼" },
+      { l: "K", w: "Kite", e: "🪁" }, { l: "L", w: "Lion", e: "🦁" },
+      { l: "M", w: "Monkey", e: "🐵" }, { l: "N", w: "Nest", e: "🪺" },
+      { l: "O", w: "Owl", e: "🦉" }, { l: "P", w: "Princess", e: "👸" },
+      { l: "Q", w: "Queen", e: "👑" }, { l: "R", w: "Rainbow", e: "🌈" },
+      { l: "S", w: "Star", e: "⭐" }, { l: "T", w: "Turtle", e: "🐢" },
+      { l: "U", w: "Unicorn", e: "🦄" }, { l: "V", w: "Violin", e: "🎻" },
+      { l: "W", w: "Whale", e: "🐳" }, { l: "X", w: "Xylophone", e: "🎶" },
+      { l: "Y", w: "Yo-Yo", e: "🪀" }, { l: "Z", w: "Zebra", e: "🦓" }
+    ];
+
+    const NUM_ITEMS = ["🧁", "🍓", "🌟", "🦋", "🎈", "🌸", "🐥", "🍎", "🍭", "🐠"];
+    const NUM_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+    const SHAPE_DATA = [
+      { id: "pink-heart", color: "Pink", shape: "Heart", hex: "#ec4899" },
+      { id: "yellow-star", color: "Yellow", shape: "Star", hex: "#eab308" },
+      { id: "blue-circle", color: "Blue", shape: "Circle", hex: "#3b82f6" },
+      { id: "red-square", color: "Red", shape: "Square", hex: "#ef4444" },
+      { id: "green-triangle", color: "Green", shape: "Triangle", hex: "#22c55e" },
+      { id: "purple-diamond", color: "Purple", shape: "Diamond", hex: "#a855f7" },
+      { id: "orange-circle", color: "Orange", shape: "Circle", hex: "#f97316" },
+      { id: "pink-star", color: "Pink", shape: "Star", hex: "#f472b6" },
+      { id: "blue-heart", color: "Blue", shape: "Heart", hex: "#0ea5e9" },
+      { id: "purple-triangle", color: "Purple", shape: "Triangle", hex: "#9333ea" },
+      { id: "green-square", color: "Green", shape: "Square", hex: "#16a34a" },
+      { id: "yellow-diamond", color: "Yellow", shape: "Diamond", hex: "#f59e0b" }
+    ];
+
+    const ANIMAL_DATA = [
+      { name: "Cow", emoji: "🐮", sound: "Moo Moo!", clue: "Who says Moo and gives us milk?" },
+      { name: "Lion", emoji: "🦁", sound: "Roar!", clue: "Who is the big king of the jungle?" },
+      { name: "Duck", emoji: "🦆", sound: "Quack Quack!", clue: "Who swims in the pond and says Quack?" },
+      { name: "Bunny", emoji: "🐰", sound: "Hop Hop!", clue: "Who has long floppy ears and loves carrots?" },
+      { name: "Elephant", emoji: "🐘", sound: "Pawoo!", clue: "Who is huge and has a super long trunk?" },
+      { name: "Frog", emoji: "🐸", sound: "Ribbit Ribbit!", clue: "Who is green and jumps on lily pads?" },
+      { name: "Sheep", emoji: "🐑", sound: "Baa Baa!", clue: "Who has fluffy white wool and says Baa?" },
+      { name: "Owl", emoji: "🦉", sound: "Hoo Hoo!", clue: "Who wakes up at night and says Hoo Hoo?" },
+      { name: "Bee", emoji: "🐝", sound: "Bzzz Bzzz!", clue: "Who buzzes around flowers and makes honey?" },
+      { name: "Pig", emoji: "🐷", sound: "Oink Oink!", clue: "Who is pink with a curly tail and says Oink?" },
+      { name: "Monkey", emoji: "🐵", sound: "Ooh Ooh Aah!", clue: "Who swings in trees and loves bananas?" },
+      { name: "Dolphin", emoji: "🐬", sound: "Click Whistle!", clue: "Who jumps high out of the blue ocean waves?" }
+    ];
+
+    const STICKERS = [
+      { emoji: "🦄", name: "Magic Unicorn" }, { emoji: "👑", name: "Royal Crown" },
+      { emoji: "🌈", name: "Rainbow" }, { emoji: "🧜‍♀️", name: "Mermaid" },
+      { emoji: "🧁", name: "Sweet Cupcake" }, { emoji: "🏰", name: "Fairy Castle" },
+      { emoji: "🐼", name: "Cuddle Panda" }, { emoji: "🧚‍♀️", name: "Sparkle Fairy" },
+      { emoji: "🦋", name: "Gold Butterfly" }, { emoji: "🐱", name: "Kitty Cat" },
+      { emoji: "🍦", name: "Ice Cream" }, { emoji: "🚀", name: "Star Rocket" }
+    ];
+
+    const CHEERS = [
+      "Yay! Amazing job!", "Super star!", "You did it!",
+      "So smart! Wonderful!", "Woohoo! High five!"
+    ];
+
+    /* ================= STATE & SAVE DATA ================= */
+    const defaultSave = {
+      stars: 0,
+      worldIdx: { abc: 0, num: 0, shp: 0, ani: 0 }
+    };
+    let save = JSON.parse(localStorage.getItem("sparkle_land_save") || "null") || defaultSave;
+    let currentWorld = null;
+    let currentPromptText = "";
+    let currentAnswerId = null;
+    let stageLocked = false;
+    let countedTaps = 0;
+    let muted = false;
+
+    function persist() {
+      localStorage.setItem("sparkle_land_save", JSON.stringify(save));
+      updateHud();
+    }
+
+    function updateHud() {
+      document.getElementById("starCount").textContent = save.stars;
+      document.getElementById("prog-abc").textContent = `Stage ${(save.worldIdx.abc % 26) + 1} / 26`;
+      document.getElementById("prog-num").textContent = `Stage ${(save.worldIdx.num % 10) + 1} / 10`;
+      document.getElementById("prog-shp").textContent = `Stage ${(save.worldIdx.shp % 12) + 1} / 12`;
+      document.getElementById("prog-ani").textContent = `Stage ${(save.worldIdx.ani % 12) + 1} / 12`;
+      const unlocked = Math.min(STICKERS.length, Math.floor(save.stars / 3));
+      document.getElementById("stickerProgressTxt").textContent = `${unlocked} of ${STICKERS.length} Stickers Unlocked`;
+    }
+
+    /* ================= SOUND & VOICE ENGINE ================= */
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playTone(freq, duration = 0.18, type = "sine", delay = 0) {
+      if (muted) return;
+      ensureAudio();
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function sfxPop(pitchStep = 0) {
+      playTone(440 + pitchStep * 55, 0.15, "triangle", 0);
+    }
+
+    function sfxWin() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.24, "triangle", i * 0.09));
+    }
+
+    function sfxGentleTryAgain() {
+      playTone(300, 0.16, "sine", 0);
+      playTone(250, 0.22, "sine", 0.12);
+    }
+
+    function speak(text) {
+      document.getElementById("speechText").textContent = text;
+      if (muted || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.92;
+      utter.pitch = 1.22;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function repeatPrompt() {
+      sfxPop(2);
+      if (currentPromptText) speak(currentPromptText);
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      document.getElementById("muteBtn").textContent = muted ? "🔇 Muted" : "🔊 Sound";
+      if (muted && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    /* ================= CONFETTI & PARTICLE CANVAS ================= */
+    const canvas = document.getElementById("fxCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function spawnBurst(x, y, count = 28) {
+      const colors = ["#f43f5e", "#facc15", "#38bdf8", "#a855f7", "#4ade80", "#fb923c"];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+        const speed = 3 + Math.random() * 6;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          size: 6 + Math.random() * 7,
+          color: colors[i % colors.length],
+          life: 1
+        });
+      }
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.life > 0.02);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.life *= 0.95;
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    /* ================= NAVIGATION ================= */
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      document.getElementById("homeBtn").style.visibility = (id === "mapScreen" || id === "welcomeScreen") ? "hidden" : "visible";
+    }
+
+    function startAdventure() {
+      ensureAudio();
+      sfxWin();
+      spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 40);
+      goHome();
+    }
+
+    function goHome() {
+      currentWorld = null;
+      updateHud();
+      showScreen("mapScreen");
+      currentPromptText = "Pick a fun world to play!";
+      speak(currentPromptText);
+    }
+
+    function openStickers() {
+      sfxPop(3);
+      showScreen("stickerScreen");
+      const unlockedCount = Math.min(STICKERS.length, Math.floor(save.stars / 3));
+      const grid = document.getElementById("stickerGrid");
+      grid.innerHTML = "";
+      STICKERS.forEach((st, idx) => {
+        const isUnlocked = idx < unlockedCount;
+        const div = document.createElement("div");
+        div.className = "sticker-slot" + (isUnlocked ? " unlocked" : "");
+        div.onclick = (e) => {
+          if (isUnlocked) {
+            sfxWin();
+            spawnBurst(e.clientX, e.clientY, 20);
+            speak(st.name);
+          } else {
+            sfxGentleTryAgain();
+            speak(`Collect ${(idx + 1) * 3} stars to unlock ${st.name}!`);
+          }
+        };
+        div.innerHTML = `
+          <div class="sticker-emoji">${st.emoji}</div>
+          <div class="sticker-name">${isUnlocked ? st.name : `⭐ ${(idx + 1) * 3}`}</div>
+        `;
+        grid.appendChild(div);
+      });
+      currentPromptText = `You have unlocked ${unlockedCount} shiny stickers! Tap a sticker to hear its name.`;
+      speak(currentPromptText);
+    }
+
+    /* ================= SHAPE SVG GENERATOR ================= */
+    function renderShapeSVG(shape, hex, size = 76) {
+      if (shape === "Circle") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="${hex}" stroke="#fff" stroke-width="5"/></svg>`;
+      }
+      if (shape === "Square") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="14" fill="${hex}" stroke="#fff" stroke-width="5"/></svg>`;
+      }
+      if (shape === "Triangle") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><polygon points="50,10 92,86 8,86" fill="${hex}" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>`;
+      }
+      if (shape === "Diamond") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><polygon points="50,6 92,50 50,94 8,50" fill="${hex}" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>`;
+      }
+      if (shape === "Star") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><polygon points="50,6 63,36 95,39 71,60 78,92 50,75 22,92 29,60 5,39 37,36" fill="${hex}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><path d="M50 88 C20 66 8 48 8 31 C8 17 19 8 31 8 C40 8 46 13 50 20 C54 13 60 8 69 8 C81 8 92 17 92 31 C92 48 80 66 50 88 Z" fill="${hex}" stroke="#fff" stroke-width="4"/></svg>`;
+    }
+
+    /* ================= GAME STAGE ENGINE ================= */
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function openWorld(world) {
+      currentWorld = world;
+      sfxPop(2);
+      showScreen("gameScreen");
+      loadStage();
+    }
+
+    function loadStage() {
+      stageLocked = false;
+      const clueArea = document.getElementById("clueArea");
+      const choicesGrid = document.getElementById("choicesGrid");
+      choicesGrid.innerHTML = "";
+
+      if (currentWorld === "abc") {
+        const idx = save.worldIdx.abc % ABC_DATA.length;
+        document.getElementById("stageBarFill").style.width = `${((idx + 1) / 26) * 100}%`;
+        const target = ABC_DATA[idx];
+        currentAnswerId = target.l;
+
+        const distractors = shuffle(ABC_DATA.filter(x => x.l !== target.l)).slice(0, 3);
+        const options = shuffle([target, ...distractors]);
+        const colors = ["#ec4899", "#8b5cf6", "#0284c7", "#ea580c"];
+
+        clueArea.innerHTML = `
+          <div class="big-clue-emoji">${target.e}</div>
+          <div class="clue-label">${target.l} is for ${target.w}</div>
+        `;
+        currentPromptText = `Find the letter ${target.l}! ${target.l} is for ${target.w}!`;
+        speak(currentPromptText);
+
+        options.forEach((opt, i) => {
+          const btn = document.createElement("div");
+          btn.className = "choice-card";
+          btn.innerHTML = `
+            <div class="choice-main" style="color:${colors[i]}">${opt.l} <span style="font-size:30px;">${opt.l.toLowerCase()}</span></div>
+            <div class="choice-sub">${opt.w}</div>
+          `;
+          btn.onclick = (e) => handleAnswer(opt.l, btn, e, `${opt.l}! ${opt.l} is for ${opt.w}!`);
+          choicesGrid.appendChild(btn);
+        });
+      }
+
+      else if (currentWorld === "num") {
+        const idx = save.worldIdx.num % 10;
+        const targetNum = idx + 1;
+        const itemEmoji = NUM_ITEMS[idx];
+        document.getElementById("stageBarFill").style.width = `${(targetNum / 10) * 100}%`;
+        currentAnswerId = String(targetNum);
+        countedTaps = 0;
+
+        let itemsHtml = "";
+        for (let i = 0; i < targetNum; i++) {
+          itemsHtml += `<div class="count-item" onclick="tapCountItem(this)">${itemEmoji}</div>`;
+        }
+        clueArea.innerHTML = `
+          <div class="count-garden">${itemsHtml}</div>
+          <div class="clue-label">Tap each ${itemEmoji} to count!</div>
+        `;
+
+        const nums = [1,2,3,4,5,6,7,8,9,10].filter(n => n !== targetNum);
+        const options = shuffle([targetNum, ...shuffle(nums).slice(0, 3)]);
+        const colors = ["#e11d48", "#7c3aed", "#059669", "#d97706"];
+
+        currentPromptText = `Tap each one to count, then find the number ${targetNum}!`;
+        speak(currentPromptText);
+
+        options.forEach((n, i) => {
+          const btn = document.createElement("div");
+          btn.className = "choice-card";
+          btn.innerHTML = `
+            <div class="choice-main" style="color:${colors[i]}">${n}</div>
+            <div class="choice-sub">${NUM_WORDS[n]}</div>
+          `;
+          btn.onclick = (e) => handleAnswer(String(n), btn, e, `Yes! ${NUM_WORDS[n]}!`);
+          choicesGrid.appendChild(btn);
+        });
+      }
+
+      else if (currentWorld === "shp") {
+        const idx = save.worldIdx.shp % SHAPE_DATA.length;
+        document.getElementById("stageBarFill").style.width = `${((idx + 1) / SHAPE_DATA.length) * 100}%`;
+        const target = SHAPE_DATA[idx];
+        currentAnswerId = target.id;
+
+        const distractors = shuffle(SHAPE_DATA.filter(x => x.id !== target.id)).slice(0, 3);
+        const options = shuffle([target, ...distractors]);
+
+        clueArea.innerHTML = `
+          <div class="big-clue-emoji">🎨✨</div>
+          <div class="clue-label">Find the ${target.color} ${target.shape}</div>
+        `;
+        currentPromptText = `Tap the ${target.color} ${target.shape}!`;
+        speak(currentPromptText);
+
+        options.forEach(opt => {
+          const btn = document.createElement("div");
+          btn.className = "choice-card";
+          btn.innerHTML = `
+            ${renderShapeSVG(opt.shape, opt.hex, 72)}
+            <div class="choice-sub">${opt.color} ${opt.shape}</div>
+          `;
+          btn.onclick = (e) => handleAnswer(opt.id, btn, e, `Awesome! That is the ${opt.color} ${opt.shape}!`);
+          choicesGrid.appendChild(btn);
+        });
+      }
+
+      else if (currentWorld === "ani") {
+        const idx = save.worldIdx.ani % ANIMAL_DATA.length;
+        document.getElementById("stageBarFill").style.width = `${((idx + 1) / ANIMAL_DATA.length) * 100}%`;
+        const target = ANIMAL_DATA[idx];
+        currentAnswerId = target.name;
+
+        const distractors = shuffle(ANIMAL_DATA.filter(x => x.name !== target.name)).slice(0, 3);
+        const options = shuffle([target, ...distractors]);
+
+        clueArea.innerHTML = `
+          <div class="big-clue-emoji">🐾❓</div>
+          <div class="clue-label">${target.clue}</div>
+        `;
+        currentPromptText = target.clue;
+        speak(currentPromptText);
+
+        options.forEach(opt => {
+          const btn = document.createElement("div");
+          btn.className = "choice-card";
+          btn.innerHTML = `
+            <div class="choice-main" style="font-size:54px;">${opt.emoji}</div>
+            <div class="choice-sub">${opt.name}</div>
+          `;
+          btn.onclick = (e) => handleAnswer(opt.name, btn, e, `${opt.sound} It's a ${opt.name}!`);
+          choicesGrid.appendChild(btn);
+        });
+      }
+    }
+
+    function tapCountItem(el) {
+      if (el.classList.contains("counted")) return;
+      countedTaps++;
+      el.classList.add("counted");
+      el.innerHTML += `<span class="count-badge">${countedTaps}</span>`;
+      sfxPop(countedTaps);
+      speak(NUM_WORDS[countedTaps]);
+    }
+
+    function handleAnswer(chosenId, cardEl, event, praiseDetail) {
+      if (stageLocked) return;
+
+      if (chosenId === currentAnswerId) {
+        stageLocked = true;
+        cardEl.classList.add("correct");
+        sfxWin();
+        spawnBurst(event.clientX, event.clientY, 45);
+
+        const avatar = document.getElementById("mascotAvatar");
+        avatar.classList.remove("celebrate");
+        void avatar.offsetWidth;
+        avatar.classList.add("celebrate");
+
+        const prevStickers = Math.floor(save.stars / 3);
+        save.stars += 1;
+        save.worldIdx[currentWorld] += 1;
+        persist();
+
+        const newStickers = Math.floor(save.stars / 3);
+        const cheer = CHEERS[Math.floor(Math.random() * CHEERS.length)];
+        if (newStickers > prevStickers && newStickers <= STICKERS.length) {
+          const unlocked = STICKERS[newStickers - 1];
+          speak(`${cheer} You unlocked the ${unlocked.name} sticker!`);
+        } else {
+          speak(`${cheer} ${praiseDetail}`);
+        }
+
+        setTimeout(() => {
+          loadStage();
+        }, 2300);
+      } else {
+        cardEl.classList.remove("wrong");
+        void cardEl.offsetWidth;
+        cardEl.classList.add("wrong");
+        sfxGentleTryAgain();
+        speak("Oopsie! Try another one, you can do it!");
+      }
+    }
+
+    updateHud();
+  </script>
+</body>
+</html>
