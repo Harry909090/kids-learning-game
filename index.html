@@ -37,7 +37,6 @@
       display: flex;
       flex-direction: column;
     }
-    /* Floating decorative clouds */
     .cloud {
       position: fixed;
       background: rgba(255,255,255,0.65);
@@ -58,7 +57,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 12px;
     }
     .hud-btn {
@@ -66,8 +65,8 @@
       border: 3px solid #f472b6;
       color: #be185d;
       border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 15px;
+      padding: 7px 12px;
+      font-size: 14px;
       font-weight: 800;
       box-shadow: 0 4px 0 #f472b6;
       cursor: pointer;
@@ -81,17 +80,65 @@
       border: 3px solid #eab308;
       color: #854d0e;
       border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 16px;
+      padding: 7px 12px;
+      font-size: 15px;
       font-weight: 900;
       box-shadow: 0 4px 0 #eab308;
+    }
+
+    /* Voice Picker Drawer */
+    .voice-drawer {
+      display: none;
+      position: relative;
+      z-index: 5;
+      background: rgba(255,255,255,0.96);
+      border: 3px solid #818cf8;
+      border-radius: 22px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.18);
+    }
+    .voice-drawer.open {
+      display: block;
+    }
+    .voice-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .voice-select {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 2px solid #c7d2fe;
+      font-size: 14px;
+      font-weight: 700;
+      color: #312e81;
+      background: #eef2ff;
+    }
+    .speed-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 2px solid #c7d2fe;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      color: #4338ca;
+      cursor: pointer;
+    }
+    .speed-chip.active {
+      background: #6366f1;
+      color: #fff;
+      border-color: #4f46e5;
     }
 
     /* Mascot Banner */
     .mascot-box {
       position: relative;
       z-index: 2;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       border: 4px solid #fff;
       border-radius: 26px;
       padding: 12px 14px;
@@ -107,12 +154,19 @@
       animation: bounce 2s ease-in-out infinite;
       flex-shrink: 0;
     }
+    .mascot-avatar.talking {
+      animation: talkBob 0.35s ease-in-out infinite alternate;
+    }
     .mascot-avatar.celebrate {
       animation: spinJump 0.6s ease;
     }
     @keyframes bounce {
       0%, 100% { transform: translateY(0); }
       50% { transform: translateY(-6px); }
+    }
+    @keyframes talkBob {
+      from { transform: scale(1) rotate(-4deg); }
+      to { transform: scale(1.12) rotate(4deg); }
     }
     @keyframes spinJump {
       0% { transform: scale(1) rotate(0deg); }
@@ -124,7 +178,7 @@
       font-size: 18px;
       font-weight: 800;
       color: #4c1d95;
-      line-height: 1.25;
+      line-height: 1.28;
     }
     .speak-btn {
       width: 48px;
@@ -259,7 +313,7 @@
 
     /* Game Play Area */
     .play-board {
-      background: rgba(255,255,255,0.92);
+      background: rgba(255,255,255,0.94);
       border-radius: 28px;
       padding: 16px;
       border: 4px solid #fff;
@@ -425,7 +479,6 @@
 <body>
   <canvas id="fxCanvas"></canvas>
 
-  <!-- Soft background clouds -->
   <div class="cloud" style="width:120px;height:42px;top:8%;animation-duration:28s;"></div>
   <div class="cloud" style="width:160px;height:52px;top:24%;animation-duration:38s;animation-delay:-12s;"></div>
   <div class="cloud" style="width:110px;height:38px;top:65%;animation-duration:32s;animation-delay:-7s;"></div>
@@ -434,8 +487,24 @@
     <!-- Top HUD -->
     <div class="hud">
       <button id="homeBtn" class="hud-btn" onclick="goHome()" style="visibility:hidden;">🏡 Map</button>
-      <div class="star-pill">⭐ <span id="starCount">0</span> Stars</div>
-      <button id="muteBtn" class="hud-btn" onclick="toggleMute()">🔊 Sound</button>
+      <div class="star-pill">⭐ <span id="starCount">0</span></div>
+      <button class="hud-btn" onclick="toggleVoiceDrawer()">🎙️ Voice</button>
+      <button id="muteBtn" class="hud-btn" onclick="toggleMute()">🔊</button>
+    </div>
+
+    <!-- Parent Voice Customizer -->
+    <div id="voiceDrawer" class="voice-drawer">
+      <div style="font-size:13px;font-weight:900;color:#4338ca;">Parent Voice & Speed Settings</div>
+      <div class="voice-row">
+        <select id="voiceSelect" class="voice-select" onchange="onVoiceChange()"></select>
+        <button class="speed-chip" onclick="testVoice()">▶ Test</button>
+      </div>
+      <div class="voice-row" style="justify-content:flex-start;">
+        <span style="font-size:13px;font-weight:800;color:#4c1d95;">Speed:</span>
+        <button id="spd-slow" class="speed-chip" onclick="setSpeed(0.68, 'spd-slow')">Extra Slow</button>
+        <button id="spd-kid" class="speed-chip active" onclick="setSpeed(0.78, 'spd-kid')">4-Yr Kid</button>
+        <button id="spd-norm" class="speed-chip" onclick="setSpeed(0.90, 'spd-norm')">Normal</button>
+      </div>
     </div>
 
     <!-- Mascot Coach -->
@@ -553,18 +622,18 @@
     ];
 
     const ANIMAL_DATA = [
-      { name: "Cow", emoji: "🐮", sound: "Moo Moo!", clue: "Who says Moo and gives us milk?" },
-      { name: "Lion", emoji: "🦁", sound: "Roar!", clue: "Who is the big king of the jungle?" },
-      { name: "Duck", emoji: "🦆", sound: "Quack Quack!", clue: "Who swims in the pond and says Quack?" },
-      { name: "Bunny", emoji: "🐰", sound: "Hop Hop!", clue: "Who has long floppy ears and loves carrots?" },
-      { name: "Elephant", emoji: "🐘", sound: "Pawoo!", clue: "Who is huge and has a super long trunk?" },
-      { name: "Frog", emoji: "🐸", sound: "Ribbit Ribbit!", clue: "Who is green and jumps on lily pads?" },
-      { name: "Sheep", emoji: "🐑", sound: "Baa Baa!", clue: "Who has fluffy white wool and says Baa?" },
-      { name: "Owl", emoji: "🦉", sound: "Hoo Hoo!", clue: "Who wakes up at night and says Hoo Hoo?" },
-      { name: "Bee", emoji: "🐝", sound: "Bzzz Bzzz!", clue: "Who buzzes around flowers and makes honey?" },
-      { name: "Pig", emoji: "🐷", sound: "Oink Oink!", clue: "Who is pink with a curly tail and says Oink?" },
-      { name: "Monkey", emoji: "🐵", sound: "Ooh Ooh Aah!", clue: "Who swings in trees and loves bananas?" },
-      { name: "Dolphin", emoji: "🐬", sound: "Click Whistle!", clue: "Who jumps high out of the blue ocean waves?" }
+      { name: "Cow", emoji: "🐮", sound: "Moo, moo!", clue: "Who says moo... and gives us yummy milk?" },
+      { name: "Lion", emoji: "🦁", sound: "Roar!", clue: "Who is the big king... of the jungle?" },
+      { name: "Duck", emoji: "🦆", sound: "Quack, quack!", clue: "Who swims in the pond... and says quack?" },
+      { name: "Bunny", emoji: "🐰", sound: "Hop, hop!", clue: "Who has long floppy ears... and loves carrots?" },
+      { name: "Elephant", emoji: "🐘", sound: "Pawoo!", clue: "Who is super big... and has a long trunk?" },
+      { name: "Frog", emoji: "🐸", sound: "Ribbit, ribbit!", clue: "Who is green... and jumps on lily pads?" },
+      { name: "Sheep", emoji: "🐑", sound: "Baa, baa!", clue: "Who has fluffy white wool... and says baa?" },
+      { name: "Owl", emoji: "🦉", sound: "Hoo, hoo!", clue: "Who wakes up at night... and says hoo, hoo?" },
+      { name: "Bee", emoji: "🐝", sound: "Bzzz, bzzz!", clue: "Who buzzes around flowers... and makes sweet honey?" },
+      { name: "Pig", emoji: "🐷", sound: "Oink, oink!", clue: "Who is pink with a curly tail... and says oink?" },
+      { name: "Monkey", emoji: "🐵", sound: "Ooh, ooh, aah!", clue: "Who swings in trees... and loves yellow bananas?" },
+      { name: "Dolphin", emoji: "🐬", sound: "Wheee!", clue: "Who jumps high... out of the blue ocean waves?" }
     ];
 
     const STICKERS = [
@@ -577,8 +646,11 @@
     ];
 
     const CHEERS = [
-      "Yay! Amazing job!", "Super star!", "You did it!",
-      "So smart! Wonderful!", "Woohoo! High five!"
+      "Yay! Amazing job, sweetie!",
+      "You are a super star!",
+      "Woohoo! You did it!",
+      "So smart! Wonderful job!",
+      "Yay! High five!"
     ];
 
     /* ================= STATE & SAVE DATA ================= */
@@ -588,7 +660,7 @@
     };
     let save = JSON.parse(localStorage.getItem("sparkle_land_save") || "null") || defaultSave;
     let currentWorld = null;
-    let currentPromptText = "";
+    let currentPromptPhrases = [];
     let currentAnswerId = null;
     let stageLocked = false;
     let countedTaps = 0;
@@ -609,7 +681,151 @@
       document.getElementById("stickerProgressTxt").textContent = `${unlocked} of ${STICKERS.length} Stickers Unlocked`;
     }
 
-    /* ================= SOUND & VOICE ENGINE ================= */
+    /* ================= CUTE PRESCHOOL VOICE ENGINE ================= */
+    let availableVoices = [];
+    let selectedVoiceURI = localStorage.getItem("sparkle_voice_uri") || "";
+    let speechRate = parseFloat(localStorage.getItem("sparkle_speech_rate") || "0.78");
+    let speechRunId = 0;
+
+    function scoreVoice(v) {
+      const name = (v.name || "").toLowerCase();
+      const lang = (v.lang || "").toLowerCase();
+      if (!lang.startsWith("en")) return -100;
+      let score = 0;
+      // Strongly prefer Google's natural neural voices on Android
+      if (name.includes("google")) score += 45;
+      if (name.includes("natural") || name.includes("neural") || name.includes("online")) score += 35;
+      // Prefer warm female voices for 4-year-olds
+      if (name.includes("female") || name.includes("woman")) score += 30;
+      if (name.includes("uk english female")) score += 25;
+      if (name.includes("samantha") || name.includes("aria") || name.includes("jenny") || name.includes("sara") || name.includes("veena") || name.includes("rishi")) score += 20;
+      // Penalize robotic offline synthesizers
+      if (name.includes("espeak") || name.includes("pico") || name.includes("male")) score -= 40;
+      return score;
+    }
+
+    function loadVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const raw = window.speechSynthesis.getVoices() || [];
+      const enVoices = raw.filter(v => (v.lang || "").toLowerCase().startsWith("en"));
+      availableVoices = (enVoices.length ? enVoices : raw).sort((a, b) => scoreVoice(b) - scoreVoice(a));
+
+      const select = document.getElementById("voiceSelect");
+      if (!select || !availableVoices.length) return;
+
+      select.innerHTML = "";
+      availableVoices.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name.replace("Microsoft ", "").replace("Google ", "Google ")} (${v.lang})`;
+        select.appendChild(opt);
+      });
+
+      const exists = availableVoices.some(v => v.voiceURI === selectedVoiceURI);
+      if (!exists) {
+        selectedVoiceURI = availableVoices[0].voiceURI;
+      }
+      select.value = selectedVoiceURI;
+    }
+
+    if ("speechSynthesis" in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function toggleVoiceDrawer() {
+      sfxPop(2);
+      loadVoices();
+      document.getElementById("voiceDrawer").classList.toggle("open");
+    }
+
+    function onVoiceChange() {
+      selectedVoiceURI = document.getElementById("voiceSelect").value;
+      localStorage.setItem("sparkle_voice_uri", selectedVoiceURI);
+      testVoice();
+    }
+
+    function setSpeed(rate, btnId) {
+      speechRate = rate;
+      localStorage.setItem("sparkle_speech_rate", String(rate));
+      document.querySelectorAll("#voiceDrawer .speed-chip").forEach(b => {
+        if (b.id) b.classList.remove("active");
+      });
+      document.getElementById(btnId).classList.add("active");
+      testVoice();
+    }
+
+    function testVoice() {
+      speakPhrases(["Hi sweetie!", "Let's learn and play together!"]);
+    }
+
+    function getChosenVoice() {
+      if (!availableVoices.length) loadVoices();
+      return availableVoices.find(v => v.voiceURI === selectedVoiceURI) || availableVoices[0] || null;
+    }
+
+    /* Speaks an array of short phrases with warm, natural pauses */
+    function speakPhrases(phrases) {
+      const list = Array.isArray(phrases) ? phrases : [phrases];
+      const displayLine = list.join(" ").replace(/\.\.\./g, "");
+      document.getElementById("speechText").textContent = displayLine;
+
+      if (muted || !("speechSynthesis" in window)) return;
+
+      speechRunId++;
+      const myRun = speechRunId;
+      window.speechSynthesis.cancel();
+
+      const avatar = document.getElementById("mascotAvatar");
+      const chosenVoice = getChosenVoice();
+
+      const speakStep = (idx) => {
+        if (myRun !== speechRunId || idx >= list.length) {
+          avatar.classList.remove("talking");
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(list[idx]);
+        if (chosenVoice) utter.voice = chosenVoice;
+        utter.rate = speechRate;   // Slow, clear toddler pace (default 0.78)
+        utter.pitch = 1.09;        // Gentle warm lift without sounding squeaky
+        utter.volume = 1.0;
+
+        utter.onstart = () => {
+          if (myRun === speechRunId) avatar.classList.add("talking");
+        };
+        utter.onend = () => {
+          if (myRun !== speechRunId) return;
+          avatar.classList.remove("talking");
+          // Natural breath pause between phrases
+          setTimeout(() => speakStep(idx + 1), 260);
+        };
+        utter.onerror = () => {
+          avatar.classList.remove("talking");
+        };
+
+        window.speechSynthesis.speak(utter);
+      };
+
+      // Small delay prevents Android Chrome from clipping the first syllable after cancel()
+      setTimeout(() => speakStep(0), 60);
+    }
+
+    function repeatPrompt() {
+      sfxPop(2);
+      if (currentPromptPhrases.length) speakPhrases(currentPromptPhrases);
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      document.getElementById("muteBtn").textContent = muted ? "🔇" : "🔊";
+      if (muted && "speechSynthesis" in window) {
+        speechRunId++;
+        window.speechSynthesis.cancel();
+        document.getElementById("mascotAvatar").classList.remove("talking");
+      }
+    }
+
+    /* ================= WARM MARIMBA & BELL SOUND EFFECTS ================= */
     let audioCtx = null;
     function ensureAudio() {
       if (!audioCtx) {
@@ -618,54 +834,39 @@
       if (audioCtx.state === "suspended") audioCtx.resume();
     }
 
-    function playTone(freq, duration = 0.18, type = "sine", delay = 0) {
+    function playBell(freq, duration = 0.35, delay = 0) {
       if (muted) return;
       ensureAudio();
       const now = audioCtx.currentTime + delay;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.22, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + duration);
+
+      // Fundamental warm sine + soft octave shimmer
+      [1, 2].forEach((mult, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq * mult, now);
+        gain.gain.setValueAtTime(idx === 0 ? 0.18 : 0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      });
     }
 
     function sfxPop(pitchStep = 0) {
-      playTone(440 + pitchStep * 55, 0.15, "triangle", 0);
+      const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      const note = pentatonic[pitchStep % pentatonic.length];
+      playBell(note, 0.28, 0);
     }
 
     function sfxWin() {
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.24, "triangle", i * 0.09));
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playBell(f, 0.42, i * 0.11));
     }
 
     function sfxGentleTryAgain() {
-      playTone(300, 0.16, "sine", 0);
-      playTone(250, 0.22, "sine", 0.12);
-    }
-
-    function speak(text) {
-      document.getElementById("speechText").textContent = text;
-      if (muted || !("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 0.92;
-      utter.pitch = 1.22;
-      window.speechSynthesis.speak(utter);
-    }
-
-    function repeatPrompt() {
-      sfxPop(2);
-      if (currentPromptText) speak(currentPromptText);
-    }
-
-    function toggleMute() {
-      muted = !muted;
-      document.getElementById("muteBtn").textContent = muted ? "🔇 Muted" : "🔊 Sound";
-      if (muted && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      playBell(392.0, 0.25, 0);
+      playBell(329.63, 0.32, 0.14);
     }
 
     /* ================= CONFETTI & PARTICLE CANVAS ================= */
@@ -724,6 +925,7 @@
 
     function startAdventure() {
       ensureAudio();
+      loadVoices();
       sfxWin();
       spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 40);
       goHome();
@@ -733,8 +935,8 @@
       currentWorld = null;
       updateHud();
       showScreen("mapScreen");
-      currentPromptText = "Pick a fun world to play!";
-      speak(currentPromptText);
+      currentPromptPhrases = ["Yay!", "Pick a fun world to play!"];
+      speakPhrases(currentPromptPhrases);
     }
 
     function openStickers() {
@@ -751,10 +953,10 @@
           if (isUnlocked) {
             sfxWin();
             spawnBurst(e.clientX, e.clientY, 20);
-            speak(st.name);
+            speakPhrases([st.name + "!"]);
           } else {
             sfxGentleTryAgain();
-            speak(`Collect ${(idx + 1) * 3} stars to unlock ${st.name}!`);
+            speakPhrases([`Collect ${(idx + 1) * 3} stars...`, `to unlock the ${st.name}!`]);
           }
         };
         div.innerHTML = `
@@ -763,8 +965,8 @@
         `;
         grid.appendChild(div);
       });
-      currentPromptText = `You have unlocked ${unlockedCount} shiny stickers! Tap a sticker to hear its name.`;
-      speak(currentPromptText);
+      currentPromptPhrases = [`You have ${unlockedCount} shiny stickers!`, "Tap a sticker to hear its name!"];
+      speakPhrases(currentPromptPhrases);
     }
 
     /* ================= SHAPE SVG GENERATOR ================= */
@@ -819,8 +1021,11 @@
           <div class="big-clue-emoji">${target.e}</div>
           <div class="clue-label">${target.l} is for ${target.w}</div>
         `;
-        currentPromptText = `Find the letter ${target.l}! ${target.l} is for ${target.w}!`;
-        speak(currentPromptText);
+        currentPromptPhrases = [
+          `Find the letter... ${target.l}!`,
+          `${target.l}... is for... ${target.w}!`
+        ];
+        speakPhrases(currentPromptPhrases);
 
         options.forEach((opt, i) => {
           const btn = document.createElement("div");
@@ -829,7 +1034,7 @@
             <div class="choice-main" style="color:${colors[i]}">${opt.l} <span style="font-size:30px;">${opt.l.toLowerCase()}</span></div>
             <div class="choice-sub">${opt.w}</div>
           `;
-          btn.onclick = (e) => handleAnswer(opt.l, btn, e, `${opt.l}! ${opt.l} is for ${opt.w}!`);
+          btn.onclick = (e) => handleAnswer(opt.l, btn, e, [`${opt.l}!`, `${opt.l} is for ${opt.w}!`]);
           choicesGrid.appendChild(btn);
         });
       }
@@ -855,8 +1060,11 @@
         const options = shuffle([targetNum, ...shuffle(nums).slice(0, 3)]);
         const colors = ["#e11d48", "#7c3aed", "#059669", "#d97706"];
 
-        currentPromptText = `Tap each one to count, then find the number ${targetNum}!`;
-        speak(currentPromptText);
+        currentPromptPhrases = [
+          "Tap each one to count...",
+          `then find the number... ${NUM_WORDS[targetNum]}!`
+        ];
+        speakPhrases(currentPromptPhrases);
 
         options.forEach((n, i) => {
           const btn = document.createElement("div");
@@ -865,7 +1073,7 @@
             <div class="choice-main" style="color:${colors[i]}">${n}</div>
             <div class="choice-sub">${NUM_WORDS[n]}</div>
           `;
-          btn.onclick = (e) => handleAnswer(String(n), btn, e, `Yes! ${NUM_WORDS[n]}!`);
+          btn.onclick = (e) => handleAnswer(String(n), btn, e, [`Yes! That is ${NUM_WORDS[n]}!`]);
           choicesGrid.appendChild(btn);
         });
       }
@@ -883,8 +1091,11 @@
           <div class="big-clue-emoji">🎨✨</div>
           <div class="clue-label">Find the ${target.color} ${target.shape}</div>
         `;
-        currentPromptText = `Tap the ${target.color} ${target.shape}!`;
-        speak(currentPromptText);
+        currentPromptPhrases = [
+          "Can you find...",
+          `the ${target.color}... ${target.shape}?`
+        ];
+        speakPhrases(currentPromptPhrases);
 
         options.forEach(opt => {
           const btn = document.createElement("div");
@@ -893,7 +1104,7 @@
             ${renderShapeSVG(opt.shape, opt.hex, 72)}
             <div class="choice-sub">${opt.color} ${opt.shape}</div>
           `;
-          btn.onclick = (e) => handleAnswer(opt.id, btn, e, `Awesome! That is the ${opt.color} ${opt.shape}!`);
+          btn.onclick = (e) => handleAnswer(opt.id, btn, e, [`Awesome! That is the ${opt.color} ${opt.shape}!`]);
           choicesGrid.appendChild(btn);
         });
       }
@@ -909,10 +1120,10 @@
 
         clueArea.innerHTML = `
           <div class="big-clue-emoji">🐾❓</div>
-          <div class="clue-label">${target.clue}</div>
+          <div class="clue-label">${target.clue.replace(/\.\.\./g, "")}</div>
         `;
-        currentPromptText = target.clue;
-        speak(currentPromptText);
+        currentPromptPhrases = target.clue.split("...");
+        speakPhrases(currentPromptPhrases);
 
         options.forEach(opt => {
           const btn = document.createElement("div");
@@ -921,7 +1132,7 @@
             <div class="choice-main" style="font-size:54px;">${opt.emoji}</div>
             <div class="choice-sub">${opt.name}</div>
           `;
-          btn.onclick = (e) => handleAnswer(opt.name, btn, e, `${opt.sound} It's a ${opt.name}!`);
+          btn.onclick = (e) => handleAnswer(opt.name, btn, e, [opt.sound, `It's a ${opt.name}!`]);
           choicesGrid.appendChild(btn);
         });
       }
@@ -932,11 +1143,11 @@
       countedTaps++;
       el.classList.add("counted");
       el.innerHTML += `<span class="count-badge">${countedTaps}</span>`;
-      sfxPop(countedTaps);
-      speak(NUM_WORDS[countedTaps]);
+      sfxPop(countedTaps - 1);
+      speakPhrases([NUM_WORDS[countedTaps] + "!"]);
     }
 
-    function handleAnswer(chosenId, cardEl, event, praiseDetail) {
+    function handleAnswer(chosenId, cardEl, event, praisePhrases) {
       if (stageLocked) return;
 
       if (chosenId === currentAnswerId) {
@@ -959,21 +1170,30 @@
         const cheer = CHEERS[Math.floor(Math.random() * CHEERS.length)];
         if (newStickers > prevStickers && newStickers <= STICKERS.length) {
           const unlocked = STICKERS[newStickers - 1];
-          speak(`${cheer} You unlocked the ${unlocked.name} sticker!`);
+          speakPhrases([cheer, `You unlocked the ${unlocked.name} sticker!`]);
         } else {
-          speak(`${cheer} ${praiseDetail}`);
+          speakPhrases([cheer, ...praisePhrases]);
         }
 
         setTimeout(() => {
           loadStage();
-        }, 2300);
+        }, 3100);
       } else {
         cardEl.classList.remove("wrong");
         void cardEl.offsetWidth;
         cardEl.classList.add("wrong");
         sfxGentleTryAgain();
-        speak("Oopsie! Try another one, you can do it!");
+        speakPhrases(["Oopsie!", "Try another one, sweetie!"]);
       }
+    }
+
+    /* Sync initial speed chip highlight */
+    if (speechRate <= 0.70) {
+      document.getElementById("spd-kid").classList.remove("active");
+      document.getElementById("spd-slow").classList.add("active");
+    } else if (speechRate >= 0.88) {
+      document.getElementById("spd-kid").classList.remove("active");
+      document.getElementById("spd-norm").classList.add("active");
     }
 
     updateHud();
