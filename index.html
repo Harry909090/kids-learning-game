@@ -86,30 +86,37 @@
       box-shadow: 0 4px 0 #eab308;
     }
 
-    /* Voice Picker Drawer */
-    .voice-drawer {
+    /* Parent Settings Drawer */
+    .settings-drawer {
       display: none;
       position: relative;
       z-index: 5;
-      background: rgba(255,255,255,0.96);
+      background: rgba(255,255,255,0.97);
       border: 3px solid #818cf8;
       border-radius: 22px;
       padding: 12px 14px;
       margin-bottom: 12px;
       box-shadow: 0 8px 20px rgba(79, 70, 229, 0.18);
     }
-    .voice-drawer.open {
+    .settings-drawer.open {
       display: block;
     }
-    .voice-row {
+    .settings-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #4338ca;
+    }
+    .settings-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       margin-top: 8px;
+      flex-wrap: wrap;
     }
     .voice-select {
       flex: 1;
+      min-width: 160px;
       padding: 8px 10px;
       border-radius: 12px;
       border: 2px solid #c7d2fe;
@@ -119,7 +126,7 @@
       background: #eef2ff;
     }
     .speed-chip {
-      padding: 7px 12px;
+      padding: 7px 11px;
       border-radius: 999px;
       border: 2px solid #c7d2fe;
       background: #fff;
@@ -132,6 +139,27 @@
       background: #6366f1;
       color: #fff;
       border-color: #4f46e5;
+    }
+    .divider {
+      border: 0;
+      border-top: 2px dashed #e0e7ff;
+      margin: 10px 0;
+    }
+    .reset-all-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 14px;
+      border: 2px solid #fb7185;
+      background: #fff1f2;
+      color: #be123c;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .reset-all-btn.confirming {
+      background: #e11d48;
+      color: #fff;
+      border-color: #9f1239;
     }
 
     /* Mascot Banner */
@@ -294,13 +322,19 @@
       cursor: pointer;
     }
 
-    /* Stage Progress Bar */
+    /* Stage Header & Progress Bar */
+    .stage-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
     .stage-bar-wrap {
-      background: rgba(255,255,255,0.7);
+      flex: 1;
+      background: rgba(255,255,255,0.75);
       border-radius: 999px;
       height: 16px;
       padding: 3px;
-      margin-bottom: 12px;
       border: 2px solid #fff;
     }
     .stage-bar-fill {
@@ -309,6 +343,22 @@
       border-radius: 999px;
       background: linear-gradient(90deg, #f43f5e, #f59e0b, #10b981);
       transition: width 0.4s ease;
+    }
+    .world-reset-btn {
+      background: rgba(255,255,255,0.92);
+      border: 2px solid #f472b6;
+      color: #be185d;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .world-reset-btn.confirming {
+      background: #e11d48;
+      color: #fff;
+      border-color: #9f1239;
     }
 
     /* Game Play Area */
@@ -488,23 +538,30 @@
     <div class="hud">
       <button id="homeBtn" class="hud-btn" onclick="goHome()" style="visibility:hidden;">🏡 Map</button>
       <div class="star-pill">⭐ <span id="starCount">0</span></div>
-      <button class="hud-btn" onclick="toggleVoiceDrawer()">🎙️ Voice</button>
+      <button class="hud-btn" onclick="toggleSettingsDrawer()">⚙️ Settings</button>
       <button id="muteBtn" class="hud-btn" onclick="toggleMute()">🔊</button>
     </div>
 
-    <!-- Parent Voice Customizer -->
-    <div id="voiceDrawer" class="voice-drawer">
-      <div style="font-size:13px;font-weight:900;color:#4338ca;">Parent Voice & Speed Settings</div>
-      <div class="voice-row">
+    <!-- Parent Settings Drawer (Voice + Speed + Reset) -->
+    <div id="settingsDrawer" class="settings-drawer">
+      <div class="settings-title">Parent Voice & Speed Settings</div>
+      <div class="settings-row">
         <select id="voiceSelect" class="voice-select" onchange="onVoiceChange()"></select>
         <button class="speed-chip" onclick="testVoice()">▶ Test</button>
       </div>
-      <div class="voice-row" style="justify-content:flex-start;">
+      <div class="settings-row" style="justify-content:flex-start;">
         <span style="font-size:13px;font-weight:800;color:#4c1d95;">Speed:</span>
         <button id="spd-slow" class="speed-chip" onclick="setSpeed(0.68, 'spd-slow')">Extra Slow</button>
         <button id="spd-kid" class="speed-chip active" onclick="setSpeed(0.78, 'spd-kid')">4-Yr Kid</button>
         <button id="spd-norm" class="speed-chip" onclick="setSpeed(0.90, 'spd-norm')">Normal</button>
       </div>
+
+      <hr class="divider" />
+
+      <div class="settings-title" style="color:#be123c;margin-bottom:6px;">Start Over / Reset Progress</div>
+      <button id="resetAllBtn" class="reset-all-btn" onclick="handleResetAll()">
+        🗑️ Reset All Stages & Stars to Beginning
+      </button>
     </div>
 
     <!-- Mascot Coach -->
@@ -565,8 +622,11 @@
 
     <!-- SCREEN 3: ACTIVE GAME STAGE -->
     <div id="gameScreen" class="screen">
-      <div class="stage-bar-wrap">
-        <div id="stageBarFill" class="stage-bar-fill"></div>
+      <div class="stage-header">
+        <div class="stage-bar-wrap">
+          <div id="stageBarFill" class="stage-bar-fill"></div>
+        </div>
+        <button id="worldResetBtn" class="world-reset-btn" onclick="handleResetWorld()">↺ Stage 1</button>
       </div>
       <div class="play-board">
         <div id="clueArea" class="clue-stage"></div>
@@ -654,11 +714,14 @@
     ];
 
     /* ================= STATE & SAVE DATA ================= */
-    const defaultSave = {
-      stars: 0,
-      worldIdx: { abc: 0, num: 0, shp: 0, ani: 0 }
-    };
-    let save = JSON.parse(localStorage.getItem("sparkle_land_save") || "null") || defaultSave;
+    function freshSave() {
+      return {
+        stars: 0,
+        worldIdx: { abc: 0, num: 0, shp: 0, ani: 0 }
+      };
+    }
+
+    let save = JSON.parse(localStorage.getItem("sparkle_land_save") || "null") || freshSave();
     let currentWorld = null;
     let currentPromptPhrases = [];
     let currentAnswerId = null;
@@ -681,6 +744,80 @@
       document.getElementById("stickerProgressTxt").textContent = `${unlocked} of ${STICKERS.length} Stickers Unlocked`;
     }
 
+    /* ================= SAFE 2-TAP RESET HANDLERS ================= */
+    let resetWorldConfirmTimer = null;
+    let resetWorldArmed = false;
+
+    function handleResetWorld() {
+      if (!currentWorld) return;
+      const btn = document.getElementById("worldResetBtn");
+
+      if (!resetWorldArmed) {
+        resetWorldArmed = true;
+        btn.classList.add("confirming");
+        btn.textContent = "Tap again to reset!";
+        sfxPop(1);
+        clearTimeout(resetWorldConfirmTimer);
+        resetWorldConfirmTimer = setTimeout(() => {
+          resetWorldArmed = false;
+          btn.classList.remove("confirming");
+          btn.textContent = "↺ Stage 1";
+        }, 3000);
+        return;
+      }
+
+      clearTimeout(resetWorldConfirmTimer);
+      resetWorldArmed = false;
+      btn.classList.remove("confirming");
+      btn.textContent = "↺ Stage 1";
+
+      save.worldIdx[currentWorld] = 0;
+      persist();
+      sfxWin();
+      spawnBurst(window.innerWidth / 2, 160, 28);
+      loadStage();
+    }
+
+    let resetAllConfirmTimer = null;
+    let resetAllArmed = false;
+
+    function handleResetAll() {
+      const btn = document.getElementById("resetAllBtn");
+
+      if (!resetAllArmed) {
+        resetAllArmed = true;
+        btn.classList.add("confirming");
+        btn.textContent = "⚠️ Tap again to reset everything!";
+        sfxPop(1);
+        clearTimeout(resetAllConfirmTimer);
+        resetAllConfirmTimer = setTimeout(() => {
+          resetAllArmed = false;
+          btn.classList.remove("confirming");
+          btn.textContent = "🗑️ Reset All Stages & Stars to Beginning";
+        }, 3000);
+        return;
+      }
+
+      clearTimeout(resetAllConfirmTimer);
+      resetAllArmed = false;
+      btn.classList.remove("confirming");
+      btn.textContent = "🗑️ Reset All Stages & Stars to Beginning";
+
+      save = freshSave();
+      persist();
+      document.getElementById("settingsDrawer").classList.remove("open");
+      sfxWin();
+      spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 36);
+
+      if (currentWorld) {
+        loadStage();
+      } else {
+        showScreen("mapScreen");
+        currentPromptPhrases = ["All stages are back at Stage 1!", "Pick a world to play again!"];
+        speakPhrases(currentPromptPhrases);
+      }
+    }
+
     /* ================= CUTE PRESCHOOL VOICE ENGINE ================= */
     let availableVoices = [];
     let selectedVoiceURI = localStorage.getItem("sparkle_voice_uri") || "";
@@ -692,14 +829,11 @@
       const lang = (v.lang || "").toLowerCase();
       if (!lang.startsWith("en")) return -100;
       let score = 0;
-      // Strongly prefer Google's natural neural voices on Android
       if (name.includes("google")) score += 45;
       if (name.includes("natural") || name.includes("neural") || name.includes("online")) score += 35;
-      // Prefer warm female voices for 4-year-olds
       if (name.includes("female") || name.includes("woman")) score += 30;
       if (name.includes("uk english female")) score += 25;
-      if (name.includes("samantha") || name.includes("aria") || name.includes("jenny") || name.includes("sara") || name.includes("veena") || name.includes("rishi")) score += 20;
-      // Penalize robotic offline synthesizers
+      if (name.includes("samantha") || name.includes("aria") || name.includes("jenny") || name.includes("sara") || name.includes("veena")) score += 20;
       if (name.includes("espeak") || name.includes("pico") || name.includes("male")) score -= 40;
       return score;
     }
@@ -717,7 +851,7 @@
       availableVoices.forEach(v => {
         const opt = document.createElement("option");
         opt.value = v.voiceURI;
-        opt.textContent = `${v.name.replace("Microsoft ", "").replace("Google ", "Google ")} (${v.lang})`;
+        opt.textContent = `${v.name.replace("Microsoft ", "")} (${v.lang})`;
         select.appendChild(opt);
       });
 
@@ -733,10 +867,10 @@
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
 
-    function toggleVoiceDrawer() {
+    function toggleSettingsDrawer() {
       sfxPop(2);
       loadVoices();
-      document.getElementById("voiceDrawer").classList.toggle("open");
+      document.getElementById("settingsDrawer").classList.toggle("open");
     }
 
     function onVoiceChange() {
@@ -748,7 +882,7 @@
     function setSpeed(rate, btnId) {
       speechRate = rate;
       localStorage.setItem("sparkle_speech_rate", String(rate));
-      document.querySelectorAll("#voiceDrawer .speed-chip").forEach(b => {
+      document.querySelectorAll("#settingsDrawer .speed-chip").forEach(b => {
         if (b.id) b.classList.remove("active");
       });
       document.getElementById(btnId).classList.add("active");
@@ -764,7 +898,6 @@
       return availableVoices.find(v => v.voiceURI === selectedVoiceURI) || availableVoices[0] || null;
     }
 
-    /* Speaks an array of short phrases with warm, natural pauses */
     function speakPhrases(phrases) {
       const list = Array.isArray(phrases) ? phrases : [phrases];
       const displayLine = list.join(" ").replace(/\.\.\./g, "");
@@ -786,8 +919,8 @@
         }
         const utter = new SpeechSynthesisUtterance(list[idx]);
         if (chosenVoice) utter.voice = chosenVoice;
-        utter.rate = speechRate;   // Slow, clear toddler pace (default 0.78)
-        utter.pitch = 1.09;        // Gentle warm lift without sounding squeaky
+        utter.rate = speechRate;
+        utter.pitch = 1.09;
         utter.volume = 1.0;
 
         utter.onstart = () => {
@@ -796,7 +929,6 @@
         utter.onend = () => {
           if (myRun !== speechRunId) return;
           avatar.classList.remove("talking");
-          // Natural breath pause between phrases
           setTimeout(() => speakStep(idx + 1), 260);
         };
         utter.onerror = () => {
@@ -806,7 +938,6 @@
         window.speechSynthesis.speak(utter);
       };
 
-      // Small delay prevents Android Chrome from clipping the first syllable after cancel()
       setTimeout(() => speakStep(0), 60);
     }
 
@@ -839,7 +970,6 @@
       ensureAudio();
       const now = audioCtx.currentTime + delay;
 
-      // Fundamental warm sine + soft octave shimmer
       [1, 2].forEach((mult, idx) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -1187,7 +1317,6 @@
       }
     }
 
-    /* Sync initial speed chip highlight */
     if (speechRate <= 0.70) {
       document.getElementById("spd-kid").classList.remove("active");
       document.getElementById("spd-slow").classList.add("active");
